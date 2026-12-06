@@ -38,13 +38,14 @@ STM32F446RET6 Flashloader —— 通过串口 YModem 接收固件、写入暂存
 | 区域 | 起始地址 | 大小 | 对应宏 |
 | --- | --- | --- | --- |
 | Flashloader | `0x0800_0000` | 32 KB（2 × 16 KB 扇区） | `MCU_FLASHLOADER_START_ADDRESS` / `MCU_FLASHLOADER_SIZE` |
-| InfoPage | `0x0800_8000` | 16 KB（双页轮转） | `MCU_INFO_PAGE_START_ADDRESS` / `MCU_INFO_PAGE_SIZE` |
-| APP_A | `0x0800_C000` | 剩余空间（目标 464 KB） | `MCU_APP_START_ADDRESS` / `MCU_APP_SIZE` |
+| InfoPage | `0x0800_8000` | 预留 16 KB（双页方案需 32 KB） | `MCU_INFO_PAGE_START_ADDRESS` / `MCU_INFO_PAGE_SIZE` |
+| APP_A | `0x0800_C000` | 剩余空间（按 512 KB 算应为 464 KB） | `MCU_APP_START_ADDRESS` / `MCU_APP_SIZE` |
 | 暂存区（APP_B） | **待定** | **待定** | `MCU_BUFFER_START_ADDRESS` / `MCU_BUFFER_SIZE` |
 
 注意事项：
 
 - `MCU_FLASH_SIZE` 目前沿用模板默认值 `0x00800000`（8 MB），与 F446RE 实际的 512 KB 不符，需改为 `0x00080000`；否则地址范围检查会放过越界访问。
+- **InfoPage 区大小与双页数量不匹配**：`FL_INFO_PAGE_COUNT = 2` 时第二页地址为 `0x0800_C000`，正是 `APP_A` 起始地址，会覆盖 APP 前 64 字节。二选一：把 InfoPage 区扩为 2 个扇区（`APP_A` 后移到 `0x0801_0000`，`MCU_APP_SIZE` 相应减 16 KB），或改为单页方案（配合写前备份到 RAM 校验）。
 - 暂存区尚未分配。可选方案：外挂 SPI Flash（置 `FL_USE_EXT_FLASH=1`，填充 `MCU_BUFFER_*` 与 `MCU_BUFFER_REGION`），或划出内部部分扇区（需重新核算 `MCU_APP_SIZE` 并让 APP 链接脚本避开）。
 - 链接脚本 [STM32F446xx_FLASH.ld](STM32F446xx_FLASH.ld) 当前仍按整片 512 KB Flash / 128 KB RAM 描述 Bootloader 自身，APP 工程需按其起始地址（`0x0800_C000`）单独调整。
 
@@ -63,6 +64,8 @@ Flashloader/
 ├── flashloader_protocol.c/.h 串口菜单与命令分发
 └── app_flashloader.c/.h      启动 / 搬运 / 校验 / 跳转（对外 API 已定义，实现待补）
 ```
+
+> 移植层实现建议放在 `port/fl_port_template.c`，PC 单元测试用 `test/fl_port_host.c` 提供桩实现（见 [fl_port.h](Flashloader/fl_port.h) 注释）；这两个目录尚未创建。
 
 分层关系：
 
@@ -115,7 +118,7 @@ main.c ──> flashloader_protocol ──> ymodem ──> fl_staging ──> fl
 
 | 按键 | 功能 | 状态 |
 | --- | --- | --- |
-| `1` | YModem 下载到暂存区 | 已实现 `cmd_download()`（校验后注册镜像的调用待接入） |
+| `1` | YModem 下载到暂存区 | 已实现 `cmd_download()`；注册镜像依赖的 `fl_boot_register_image()` 尚未实现 |
 | `2` | 显示分区 / 镜像信息 | 未实现 |
 | `3` | 暂存区安装到 APP_A | 未实现 |
 | `4` | 擦除暂存区 | 未实现 |
@@ -145,7 +148,14 @@ sb --ymodem firmware.bin -Y    # 或 Tera Term / SecureCRT 的 YModem 发送
 ```powershell
 cmake --preset Debug
 cmake --build --preset Debug
-# 产物：build/Debug/flashloader_stm32f446re.elf / .bin / .map
+# 产物：build/Debug/flashloader_stm32f446re.elf 与同名 .map
+```
+
+链接参数由 [cmake/gcc-arm-none-eabi.cmake](cmake/gcc-arm-none-eabi.cmake) 提供（`-T STM32F446xx_FLASH.ld`、`nano.specs`、`-Map`、`--gc-sections`、`--print-memory-usage`）。当前没有 `.bin` / `.hex` 后置目标，需要时自行追加：
+
+```powershell
+arm-none-eabi-objcopy -O ihex build\Debug\flashloader_stm32f446re.elf build\Debug\flashloader_stm32f446re.hex
+arm-none-eabi-objcopy -O binary build\Debug\flashloader_stm32f446re.elf build\Debug\flashloader_stm32f446re.bin
 ```
 
 烧录（ST-LINK + STM32CubeProgrammer）：
@@ -158,6 +168,8 @@ STM32_Programmer_CLI -c port=SWD -w build\Debug\flashloader_stm32f446re.elf -v -
 
 - [cmake/stm32cubemx/CMakeLists.txt](cmake/stm32cubemx/CMakeLists.txt) 由 STM32CubeMX 生成，**不要手改**；用户源码与头文件路径应加在顶层 [CMakeLists.txt](CMakeLists.txt)。
 - 外设改动请修改 `.ioc` 后重新生成，避免手改生成代码。
+- 只做 out-of-source 构建：源码树内不应出现 `CMakeCache.txt`、`CMakeFiles/`、`cmake_install.cmake`、`Makefile`、`cmake/stm32cubemx/CMakeFiles/`，发现即为历史残留，可直接删除。
+- 构建产物不入库：[.gitignore](.gitignore) 已忽略 `build/`、`CMakeFiles/`、`CMakeCache.txt`、`cmake_install.cmake`、`compile_commands.json`、`*.elf`、`*.map`、各类中间文件及 IDE 配置；请勿把生成物重新提交。
 
 ## 8. 模块进度
 
@@ -166,26 +178,26 @@ STM32_Programmer_CLI -c port=SWD -w build\Debug\flashloader_stm32f446re.elf -v -
 | `fl_type.h` | 返回码、通用宏 | ✅ 完成 |
 | `fl_crc.c/.h` | CRC-16/XMODEM、CRC-32（半字节查表） | ✅ 完成 |
 | `fl_flash.c/.h` | 区域驱动绑定、读/写/擦除封装、范围检查 | ⚠️ 已实现，存在缺陷（见 §9） |
-| `fl_info.c/.h` | InfoPage 双页记录、CRC、序号择优、回读校验 | ⚠️ 已实现，双页读取有缺陷（见 §9） |
+| `fl_info.c/.h` | InfoPage 双页记录、CRC、序号择优、回读校验 | ⚠️ 已实现，双页读取与分区预留有缺陷（见 §9） |
 | `fl_staging.c/.h` | 按页擦除的流式写入 + 增量 CRC32 | ✅ 完成 |
 | `ymodem.c/.h` | YModem 接收端（含 128 B / 1 KB 帧、重传、中止、进度回调） | ✅ 完成 |
-| `flashloader_protocol.c/.h` | 菜单打印、状态打印、下载命令 | 🚧 仅命令 `1`；调用名与未实现函数不匹配 |
+| `flashloader_protocol.c/.h` | 菜单打印、状态打印、下载命令 | 🚧 仅命令 `1`；依赖的 `fl_boot_register_image()` 未实现 |
 | `app_flashloader.c/.h` | 启动 / 搬运 / 校验 / 跳转 / 确认 / 恢复出厂 | 🚧 仅头文件声明，`.c` 为空 |
+| 命名规范 | `bl_*` → `fl_*` 前缀统一（代码、注释、文档） | ✅ 已完成 |
 | 移植层（`fl_port.h` 实现） | USART1 收发、ms 节拍、内部 Flash 驱动、跳转与复位 | ❌ 未实现 |
 | `App/` | 示例/用户应用工程 | ❌ 预留空目录 |
 | 构建接入 | 将 `Flashloader/` 源码与 include 路径加入 CMake | ❌ 未接入 |
 
 ## 9. 待办与已知缺陷
 
-编译前必须修复：
+已知缺陷（接入构建与联调前需要修复）：
 
 | 文件 | 问题 |
 | --- | --- |
-| [config.h](Flashloader/config.h) | `#ifndef YM_EOT_NAK_FIRST` 未闭合，末尾 `#endif` 实际关闭的是它，include guard 变成未闭合 |
 | [config.h](Flashloader/config.h) | `MCU_BUFFER_SIZE` / `MCU_BUFFER_END_ADDRESS` 为空宏；`MCU_FLASH_SIZE` 默认 8 MB 需改为 512 KB |
+| [config.h](Flashloader/config.h) + [fl_info.c](Flashloader/fl_info.c) | 双页 InfoPage 与预留空间冲突：第 2 页落在 `APP_A` 起始地址，见 §3 |
 | [fl_flash.c](Flashloader/fl_flash.c) | `fl_flash_init()` / `fl_flash_erase()` 声明为 `void` 却 `return` 状态值；`fl_flash_erase()` 末尾缺少返回值；`fl_flash_range_ok()` 存在空指针解引用且边界判断误用 `&&`；`len == NULL` 的写法错误 |
 | [fl_info.c](Flashloader/fl_info.c) | `page_read()` 忽略 `index`，两页都读 page 0，双页轮转实际不生效 |
-| [flashloader_protocol.c](Flashloader/flashloader_protocol.c) | 调用未实现的 `fl_boot_register_image()`，且 `bl_staging_crc32()` 与实际的 `fl_staging_crc32()` 名称不一致 |
 | 全工程 | `fl_port_*` 全部未实现，链接会失败 |
 
 功能待办：
@@ -194,8 +206,8 @@ STM32_Programmer_CLI -c port=SWD -w build\Debug\flashloader_stm32f446re.elf -v -
 - [ ] 决定并实现暂存区（外部 SPI Flash 驱动或内部扇区）
 - [ ] 实现 [app_flashloader.c](Flashloader/app_flashloader.c) 中全部接口
 - [ ] 补全串口菜单命令 2~6 与主循环分发（含看门狗喂狗挂点，代码中 `ADD_DRIVER_HERE` 标记处）
+- [ ] 下载开始前接入 `fl_boot_begin_download()`（[flashloader_protocol.c](Flashloader/flashloader_protocol.c) 中当前被注释），避免用旧的 CRC 登记被覆盖了一半的暂存镜像
 - [ ] 在顶层 CMake 中加入 `Flashloader/` 源码与 `include_directories`
-- [ ] 统一残留的 `bl_` 前缀命名（注释、静态断言符号、`FL_IMG_*` 注释）
 - [ ] 上位机联调：正常下载、CRC 错误、长度不符、主动中止、下载中掉电、搬运中掉电
 - [ ] 提供示例 APP 工程（链接到 `MCU_APP_START_ADDRESS`，启动后调用 `fl_boot_confirm()`）
 

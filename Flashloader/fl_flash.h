@@ -24,7 +24,7 @@ typedef struct
 }fl_flash_drv_t;
 
 /**
- * @brief 绑定 bl_port_flash_drv() 提供的驱动并初始化，返回首个失败状态
+ * @brief 绑定 fl_port_flash_drv() 提供的驱动并初始化，返回首个失败状态
  * 
  */
 void fl_flash_init(void);

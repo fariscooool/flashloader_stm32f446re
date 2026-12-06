@@ -529,7 +529,7 @@ if (st != FL_OK) {
 //fl_port_wdg_feed();
 ```
 
-移植时需要替换为实际的 `fl_port_wdg_feed()`（注意 [fl_crc.c](../Flashloader/fl_crc.c) 中的 CRC32 计算已经调用了 `bl_port_wdg_feed()`，两处命名需统一）。
+移植时需要替换为实际的 `fl_port_wdg_feed()`（注意 [fl_crc.c](../Flashloader/fl_crc.c) 中的 CRC32 计算已经调用了 `fl_port_wdg_feed()`，两处命名需统一）。
 
 ---
 

@@ -153,7 +153,7 @@ static void cmd_download(void)
         out_dec(file.size);
         out_str(" bytes\r\n");
         //ADD_DRIVER_HERE
-        st = fl_boot_register_image(file.size, bl_staging_crc32(&stg));
+        st = fl_boot_register_image(file.size, fl_staging_crc32(&stg));
         print_status(st, "register image");
         if (st == FL_OK) {
             out_str("  image verified, use [3] to install\r\n");

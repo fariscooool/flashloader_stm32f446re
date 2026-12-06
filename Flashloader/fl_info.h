@@ -8,7 +8,7 @@
 /*
  * InfoPage 记录：双页轮转（page 0 / page 1 …），每页存一条完整记录。
  * 写新记录时先擦"较旧"的那一页再写，因此任何时刻断电都至少有一页完整。
- * 记录本身带 CRC32，且固定为 64 字节（见 bl_info.c 的静态断言）。
+ * 记录本身带 CRC32，且固定为 64 字节（见 fl_info.c 的静态断言）。
  */
 
 #define FL_INFO_MAGIC           0x464C4946UL    /* "FLIF" */
@@ -28,7 +28,7 @@ typedef struct {
     uint32_t    magic;
     uint16_t    version;
     uint16_t    seq;            /*!< 递增序号，用于在两页之间选最新记录 */
-    uint8_t     state;          /*!< bl_img_state_t */
+    uint8_t     state;          /*!< fl_img_state_t */
     uint8_t     flags;
     uint16_t    reserved0;
     uint32_t    app_base;       /*!< A 区基地址（防止分区表变更后误用旧记录） */

@@ -145,7 +145,7 @@ typedef enum {
 #else
 #define FL_SA_CAT_(a, b)            a##b
 #define FL_SA_CAT(a, b)             FL_SA_CAT_(a, b)
-#define FL_STATIC_ASSERT(cond, msg) typedef char FL_SA_CAT(bl_sa_, __LINE__)[(cond) ? 1 : -1]
+#define FL_STATIC_ASSERT(cond, msg) typedef char FL_SA_CAT(fl_sa_, __LINE__)[(cond) ? 1 : -1]
 #endif
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -167,5 +167,6 @@ typedef enum {
 
 #ifndef YM_EOT_NAK_FIRST
 #define YM_EOT_NAK_FIRST        1               /*!< 1: 首次 EOT 回 NAK（兼容 lrzsz 习惯） */
+#endif
 
 #endif      //__FL_CONFIG_H__

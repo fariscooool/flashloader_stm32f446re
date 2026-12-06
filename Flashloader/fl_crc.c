@@ -57,7 +57,7 @@ uint32_t fl_crc32_update(uint32_t crc, const void *data, size_t len)
         if (++tick >= 4096U) {
             tick = 0U;
             //ADD_DRIVER_HERE
-            // bl_port_wdg_feed();
+            // fl_port_wdg_feed();
         }
     }
     return crc;

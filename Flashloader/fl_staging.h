@@ -9,7 +9,7 @@
 
 /**
  * 暂存区（APP_B）写入器：把 YModem 的数据流边收边写进 flash，
- * 按需擦页（擦除单位由 bl_flash_erase_size() 决定），并同步累计 CRC32。
+ * 按需擦页（擦除单位由 fl_flash_erase_size() 决定），并同步累计 CRC32。
  * 不依赖串口，可单独测试。
  */
 typedef struct {

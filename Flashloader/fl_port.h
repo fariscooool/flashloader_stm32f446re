@@ -7,8 +7,8 @@
 
 /*
  * ── 移植层（唯一需要按 MCU 修改的地方）────────────────────────────────────
- * port/bl_port_template.c 是一个可直接照抄改写的骨架。
- * 单元测试用 test/bl_port_host.c 提供 PC 上的实现。
+ * port/fl_port_template.c 是一个可直接照抄改写的骨架。
+ * 单元测试用 test/fl_port_host.c 提供 PC 上的实现。
  * 头文件保持纯 C，无任何厂商 SDK 依赖。
  */
 
@@ -35,7 +35,7 @@ void fl_port_jump_to_app(uint32_t app_base);
 
 /**
  * 返回某个存储区域的 flash 驱动；返回 NULL 表示该区域不存在。
- * MCU 区域必须实现；外部 flash 区域在 BL_USE_EXT_FLASH=0 时不会被访问。
+ * MCU 区域必须实现；外部 flash 区域在 FL_USE_EXT_FLASH=0 时不会被访问。
  */
 const fl_flash_drv_t *fl_port_flash_drv(fl_region_t region);
 
