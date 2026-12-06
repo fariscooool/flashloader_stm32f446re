@@ -1,0 +1,213 @@
+/**
+ * @file fl_flash.c
+ * @author Fariscooool (fariscooool@gmail.com)
+ * @brief 主要提供Flash操作
+ * @version 0.1
+ * @date 2026-12-05
+ * 
+ * @copyright Copyright (c) 2026
+ * 
+ */
+
+#include "fl_flash.h"
+#include "fl_port.h"
+#include "config.h"
+
+static const fl_flash_drv_t *s_drv[2] = {NULL, NULL};
+
+void fl_flash_init(void)
+{
+    fl_status_t st = FL_OK;
+
+    s_drv[FL_REGION_MCU] = fl_port_flash_drv(FL_REGION_MCU);
+    if(s_drv[FL_REGION_MCU] == NULL)
+    {
+        return FL_ENOTSUP;
+    }
+    if(s_drv[FL_REGION_MCU]->init != NULL)
+    {
+        st = s_drv[FL_REGION_MCU]->init();
+        if(st != FL_OK)
+        {
+            return st;
+        }
+    }
+
+    s_drv[FL_REGION_EXT] = fl_port_flash_drv(FL_REGION_EXT);
+    if((s_drv[FL_REGION_EXT] != NULL) && s_drv[FL_REGION_EXT]->init != NULL)
+    {
+        st = s_drv[FL_REGION_EXT]->init();
+        if(st != FL_OK)
+        {
+            if(!FL_USE_EXT_FLASH)
+            {
+                s_drv[FL_REGION_EXT] = NULL;
+                st = FL_OK;
+            }
+            else
+            {
+                return st;
+            }
+        }
+    }
+    if((s_drv[FL_REGION_EXT] == NULL) && FL_USE_EXT_FLASH == 1)
+    {
+        return FL_EINVAL;
+    }
+
+    return st;
+}
+
+const fl_flash_drv_t *fl_flash_drv(fl_region_t region)
+{
+    if((uint32_t)region >= (uint32_t)FL_ARRAY_SIZE(s_drv)){
+        return NULL;
+    }
+    return s_drv[region];
+}
+
+int fl_flash_present(fl_region_t region)
+{
+    const fl_flash_drv_t *drv = fl_flash_drv(region);
+    return ((drv != NULL) && (drv->size != 0) && (drv->read != NULL));
+}
+
+fl_status_t fl_flash_range_ok(fl_region_t region, uint32_t addr, uint32_t len)
+{
+    fl_flash_drv_t *drv = fl_flash_drv(region);
+    if((drv == NULL) && (drv->size == NULL))
+    {
+        return FL_ENOTSUP;
+    }
+    if((addr < drv->start) && (len > drv->size))
+    {
+        return FL_EINVAL;
+    }
+    if((addr + len) > (drv->start + drv->size))
+    {
+        return FL_EINVAL;
+    }
+
+    return FL_OK;
+}
+
+fl_status_t fl_flash_read(fl_region_t region, uint32_t addr, void *buf, uint32_t len)
+{
+    const fl_flash_drv_t *drv = fl_flash_drv(region);
+    if(drv == NULL) 
+    {
+        return FL_EINVAL;
+    }
+
+    fl_status_t st;
+
+    if(len == 0)
+    {
+        return FL_OK;
+    }
+
+    st = fl_flash_range_ok(region, addr, len);
+    if(st != FL_OK)
+    {
+        return st;
+    }
+
+    if(drv->read == NULL)
+    {   
+        return FL_ENOTSUP;
+    }
+
+    return drv->read(addr, buf, len);
+}
+
+fl_status_t fl_flash_write(fl_region_t region, uint32_t addr, void *buf, uint32_t len)
+{
+    const fl_flash_drv_t *drv = fl_flash_drv(region);
+    if(drv == NULL)
+    {
+        return FL_EINVAL;
+    }
+
+    fl_status_t st;
+    if(len == NULL)
+    {
+        return FL_OK;
+    }
+
+    st = fl_flash_range_ok(region, addr, len);
+    if(st != FL_OK)
+    {
+        return st;
+    }
+
+    if(drv->write == NULL)
+    {
+        return FL_ENOTSUP;
+    }
+
+    return drv->write(addr, buf, len);
+}
+
+uint32_t fl_flash_erase_size(fl_region_t region, uint32_t addr)
+{
+    const fl_flash_drv_t *drv = fl_flash_drv(region);
+    if((drv == NULL) && drv->erase_size == NULL)
+    {
+        return 0;
+    }
+    
+    uint32_t size = drv->erase_size(addr);
+
+    return size;
+}
+
+fl_status_t fl_flash_erase(fl_region_t region, uint32_t addr, uint32_t len)
+{
+    const fl_flash_drv_t *drv = fl_flash_drv(region);
+    fl_status_t st;
+    uint32_t unit = 0;
+
+    if((drv == NULL) && drv->erase == NULL)
+    {
+        return FL_ENOTSUP;
+    }
+
+    if(len == NULL)
+    {
+        return FL_OK;
+    }
+
+    st = fl_flash_range_ok(region, addr, len);
+    if(st != FL_OK){
+        return FL_ENOTSUP;
+    }
+
+    while (len > 0)
+    {
+        unit = fl_flash_erase_size(region, addr);
+        if(unit == 0)
+        {
+            return FL_EINVAL;
+        }
+        /* 起始地址不在擦除边界上 */
+        if(addr % unit != 0)
+        {
+            return FL_EINVAL;
+        }
+        st = drv->erase(addr, len);
+        if(st != FL_OK)
+        {
+            return st;
+        }
+        /*feed watchdog.*/
+        /* ADD_DRIVER_HERE */
+        // fl_port_wdg_feed();
+        addr += unit;
+        len -=unit;
+    }
+    
+}
+
+
+
+
