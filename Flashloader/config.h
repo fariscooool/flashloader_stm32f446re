@@ -75,9 +75,13 @@
 #define     MCU_INFO_PAGE_END_ADDRESS       (MCU_INFO_PAGE_START_ADDRESS + MCU_MIN_FLASH_PAGE_SIZE - 1U)
 #endif
 
+#ifndef FL_INFO_PAGE_COUNT
+#define FL_INFO_PAGE_COUNT      2               /* 扛掉电，使用两组InfoPage */
+#endif
+
 // APP起始地址
 #ifndef     MCU_APP_START_ADDRESS                 
-#define     MCU_APP_START_ADDRESS           (MCU_INFO_PAGE_START_ADDRESS + MCU_MIN_FLASH_PAGE_SIZE)
+#define     MCU_APP_START_ADDRESS           (MCU_INFO_PAGE_START_ADDRESS + MCU_MIN_FLASH_PAGE_SIZE * FL_INFO_PAGE_COUNT)
 #endif      
 
 // APP分区大小 

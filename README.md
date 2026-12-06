@@ -177,7 +177,7 @@ STM32_Programmer_CLI -c port=SWD -w build\Debug\flashloader_stm32f446re.elf -v -
 | --- | --- | --- |
 | `fl_type.h` | 返回码、通用宏 | ✅ 完成 |
 | `fl_crc.c/.h` | CRC-16/XMODEM、CRC-32（半字节查表） | ✅ 完成 |
-| `fl_flash.c/.h` | 区域驱动绑定、读/写/擦除封装、范围检查 | ⚠️ 已实现，存在缺陷（见 §9） |
+| `fl_flash.c/.h` | 区域驱动绑定、读/写/擦除封装、范围检查 | ✅ 完成 |
 | `fl_info.c/.h` | InfoPage 双页记录、CRC、序号择优、回读校验 | ⚠️ 已实现，双页读取与分区预留有缺陷（见 §9） |
 | `fl_staging.c/.h` | 按页擦除的流式写入 + 增量 CRC32 | ✅ 完成 |
 | `ymodem.c/.h` | YModem 接收端（含 128 B / 1 KB 帧、重传、中止、进度回调） | ✅ 完成 |
@@ -196,7 +196,6 @@ STM32_Programmer_CLI -c port=SWD -w build\Debug\flashloader_stm32f446re.elf -v -
 | --- | --- |
 | [config.h](Flashloader/config.h) | `MCU_BUFFER_SIZE` / `MCU_BUFFER_END_ADDRESS` 为空宏；`MCU_FLASH_SIZE` 默认 8 MB 需改为 512 KB |
 | [config.h](Flashloader/config.h) + [fl_info.c](Flashloader/fl_info.c) | 双页 InfoPage 与预留空间冲突：第 2 页落在 `APP_A` 起始地址，见 §3 |
-| [fl_flash.c](Flashloader/fl_flash.c) | `fl_flash_init()` / `fl_flash_erase()` 声明为 `void` 却 `return` 状态值；`fl_flash_erase()` 末尾缺少返回值；`fl_flash_range_ok()` 存在空指针解引用且边界判断误用 `&&`；`len == NULL` 的写法错误 |
 | [fl_info.c](Flashloader/fl_info.c) | `page_read()` 忽略 `index`，两页都读 page 0，双页轮转实际不生效 |
 | 全工程 | `fl_port_*` 全部未实现，链接会失败 |
 

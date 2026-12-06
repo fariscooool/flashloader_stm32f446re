@@ -5,6 +5,7 @@
 #include <stddef.h>
 
 #include "fl_type.h"
+#include "config.h"     /* fl_region_t、MCU_BUFFER_REGION 等布局宏 */
 
 typedef struct
 {
@@ -18,8 +19,8 @@ typedef struct
     fl_status_t (*write)(uint32_t addr, const void *buf, uint32_t len);
     //以len为单位擦除该片区数据
     fl_status_t (*erase)(uint32_t addr, uint32_t len);
-    //返回包含该地址的最小擦除单位 
-    fl_status_t (*erase_size)(uint32_t addr);   
+    //返回包含该地址的最小擦除单位（0 表示无法获取）
+    uint32_t (*erase_size)(uint32_t addr);   
 
 }fl_flash_drv_t;
 
@@ -27,7 +28,7 @@ typedef struct
  * @brief 绑定 fl_port_flash_drv() 提供的驱动并初始化，返回首个失败状态
  * 
  */
-void fl_flash_init(void);
+fl_status_t fl_flash_init(void);
 
 /**
  * @brief 获取区域驱动，未实现则返回NULL

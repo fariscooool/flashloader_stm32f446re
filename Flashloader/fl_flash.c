@@ -15,7 +15,7 @@
 
 static const fl_flash_drv_t *s_drv[2] = {NULL, NULL};
 
-void fl_flash_init(void)
+fl_status_t fl_flash_init(void)
 {
     fl_status_t st = FL_OK;
 
@@ -74,16 +74,23 @@ int fl_flash_present(fl_region_t region)
 
 fl_status_t fl_flash_range_ok(fl_region_t region, uint32_t addr, uint32_t len)
 {
-    fl_flash_drv_t *drv = fl_flash_drv(region);
-    if((drv == NULL) && (drv->size == NULL))
+    const fl_flash_drv_t *drv = fl_flash_drv(region);
+    uint32_t              end;
+
+    /* 短路求值：drv 为 NULL 时不能解引用 drv->size */
+    if((drv == NULL) || (drv->size == 0U))
     {
         return FL_ENOTSUP;
     }
-    if((addr < drv->start) && (len > drv->size))
+
+    end = drv->start + drv->size;
+
+    if((addr < drv->start) || (addr >= end))
     {
         return FL_EINVAL;
     }
-    if((addr + len) > (drv->start + drv->size))
+    /* 用减法判断，避免 addr + len 溢出后绕过检查 */
+    if(len > (end - addr))
     {
         return FL_EINVAL;
     }
@@ -129,7 +136,7 @@ fl_status_t fl_flash_write(fl_region_t region, uint32_t addr, void *buf, uint32_
     }
 
     fl_status_t st;
-    if(len == NULL)
+    if(len == 0U)
     {
         return FL_OK;
     }
@@ -151,7 +158,7 @@ fl_status_t fl_flash_write(fl_region_t region, uint32_t addr, void *buf, uint32_
 uint32_t fl_flash_erase_size(fl_region_t region, uint32_t addr)
 {
     const fl_flash_drv_t *drv = fl_flash_drv(region);
-    if((drv == NULL) && drv->erase_size == NULL)
+    if((drv == NULL) || (drv->erase_size == NULL))
     {
         return 0;
     }
@@ -167,34 +174,42 @@ fl_status_t fl_flash_erase(fl_region_t region, uint32_t addr, uint32_t len)
     fl_status_t st;
     uint32_t unit = 0;
 
-    if((drv == NULL) && drv->erase == NULL)
+    if((drv == NULL) || (drv->erase == NULL))
     {
         return FL_ENOTSUP;
     }
 
-    if(len == NULL)
+    if(len == 0U)
     {
         return FL_OK;
     }
 
     st = fl_flash_range_ok(region, addr, len);
     if(st != FL_OK){
-        return FL_ENOTSUP;
+        return st;
     }
 
-    while (len > 0)
+    /* 先校验整段由整数个擦除单位组成，避免擦掉一页后才发现参数非法 */
+    {
+        uint32_t probe = addr;
+        uint32_t left  = len;
+
+        while (left > 0U)
+        {
+            unit = fl_flash_erase_size(region, probe);
+            if((unit == 0U) || ((probe % unit) != 0U) || (left < unit))
+            {
+                return FL_EINVAL;
+            }
+            probe += unit;
+            left  -= unit;
+        }
+    }
+
+    while (len > 0U)
     {
         unit = fl_flash_erase_size(region, addr);
-        if(unit == 0)
-        {
-            return FL_EINVAL;
-        }
-        /* 起始地址不在擦除边界上 */
-        if(addr % unit != 0)
-        {
-            return FL_EINVAL;
-        }
-        st = drv->erase(addr, len);
+        st = drv->erase(addr, unit);
         if(st != FL_OK)
         {
             return st;
@@ -203,9 +218,9 @@ fl_status_t fl_flash_erase(fl_region_t region, uint32_t addr, uint32_t len)
         /* ADD_DRIVER_HERE */
         // fl_port_wdg_feed();
         addr += unit;
-        len -=unit;
+        len -= unit;
     }
-    
+    return FL_OK;
 }
 
 

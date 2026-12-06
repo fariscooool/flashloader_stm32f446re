@@ -13,7 +13,7 @@
 
 #define FL_INFO_MAGIC           0x464C4946UL    /* "FLIF" */
 #define FL_INFO_VERSION         0x0001
-#define FL_INFO_PAGE_COUNT      2               /* 扛掉电，使用两组InfoPage */
+
 
 typedef enum {  
     FL_IMG_EMPTY    = 0,    /* 暂存区无镜像 */

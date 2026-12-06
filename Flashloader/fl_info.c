@@ -72,7 +72,7 @@ static int record_ok(const fl_info_record_t *rec)
 
 static fl_status_t page_read(uint32_t index, fl_info_record_t *out)
 {
-    return fl_flash_read(FL_REGION_MCU, MCU_INFO_PAGE_START_ADDRESS, out, sizeof(*out));
+    return fl_flash_read(FL_REGION_MCU, page_addr(index), out, sizeof(*out));
 }
 
 static fl_status_t page_write(uint32_t index, const fl_info_record_t *rec)
