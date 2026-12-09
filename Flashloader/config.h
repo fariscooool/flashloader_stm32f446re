@@ -23,9 +23,22 @@
 #endif
 
 /**
- * FLASH配置层，主要是AB分区以及InfoPage的地址配置
+ * RAM FLASH配置层，主要是AB分区以及InfoPage的地址配置
  * 
  */
+// RAM地址参数
+#ifndef     MCU_RAM_START_ADDRESS
+#define     MCU_RAM_START_ADDRESS           0x20000000UL
+#endif
+
+#ifndef     MCU_RAM_SIZE            
+#define     MCU_RAM_SIZE                    0x00020000UL    /* RAM size: 128KB */
+#endif
+
+#ifndef     MCU_RAM_END_ADDRESS
+#define     MCU_RAM_END_ADDRESS             (MCU_RAM_START_ADDRESS + MCU_RAM_SIZE - 1UL)
+#endif
+
 // MCUflash起始地址
 #ifndef     MCU_FLASH_START_ADDRESS         
 #define     MCU_FLASH_START_ADDRESS         0x08000000UL
@@ -152,9 +165,22 @@ typedef enum {
 #define FL_STATIC_ASSERT(cond, msg) typedef char FL_SA_CAT(fl_sa_, __LINE__)[(cond) ? 1 : -1]
 #endif
 
+/* ── APP_B：升级包暂存区。有外部 flash 时放外部，否则在内部紧跟 A ──
+ * 注意：外部 flash 上的分区不是可执行地址，不可用于设置 VTOR 或跳转。 */
+#define FL_ALIGN_UP(v, a)           (((v) + (a) - 1UL) & ~((a) - 1UL))
+#define FL_MIN(a, b)                (((a) < (b)) ? (a) : (b))
+
 /* ═══════════════════════════════════════════════════════════════════════════
  * 运行期参数
  * ═══════════════════════════════════════════════════════════════════════════ */
+
+#ifndef FL_APP_MAX_BOOT_TRIES
+#define FL_APP_MAX_BOOT_TRIES       3U              /*!< app 连续未确认启动的最多次数，超限留在 BL */
+#endif
+
+#ifndef FL_VERIFY_APP_CRC_ON_BOOT
+#define FL_VERIFY_APP_CRC_ON_BOOT   1               /*!< 1: 每次启动校验 A 区 CRC32（耗时与镜像大小成正比） */
+#endif
 
 /* YModem 参数 */
 #ifndef YM_MAX_SIZE
@@ -171,6 +197,10 @@ typedef enum {
 
 #ifndef YM_EOT_NAK_FIRST
 #define YM_EOT_NAK_FIRST        1               /*!< 1: 首次 EOT 回 NAK（兼容 lrzsz 习惯） */
+#endif
+
+#ifndef FL_UPDATE_PROGRESS_STEP
+#define FL_UPDATE_PROGRESS_STEP     0x00008000UL    /*!< 搬运时每多少字节持久化一次进度 */
 #endif
 
 #endif      //__FL_CONFIG_H__

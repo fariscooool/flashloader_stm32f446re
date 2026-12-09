@@ -19,6 +19,9 @@ void fl_port_init(void);
 /** 毫秒节拍，仅用于超时判断，允许溢出回绕 */
 uint32_t fl_port_tick_ms(void);
 
+/* 喂狗 */
+void fl_port_wdg_feed(void);
+
 /** 串口：返回接收到的字节 0~255；超时返回 -1 */
 int fl_port_uart_getc(uint32_t timeout_ms);
 
