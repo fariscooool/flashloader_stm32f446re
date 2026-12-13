@@ -21,7 +21,6 @@ endif()
 # Set the project name
 set(CMAKE_PROJECT_NAME flashloader_stm32f446re)
 
-# Include toolchain file
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/gcc-arm-none-eabi.cmake")
 
 # Enable compile command to ease indexing with e.g. clangd
@@ -43,16 +42,29 @@ add_subdirectory(cmake/stm32cubemx)
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
+    ./Flashloader
 )
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
+    ./Bsp/bsp_ext_flash.c
+    ./Bsp/bsp_spi.c
+    ./Bsp/bsp_uart.c
+    ./Flashloader/fl_port.c
+    ./Flashloader/app_flashloader.c
+    ./Flashloader/fl_crc.c
+    ./Flashloader/fl_flash.c
+    ./Flashloader/fl_info.c
+    ./Flashloader/fl_staging.c
+    ./Flashloader/ymodem.c
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
+    ./Flashloader
+    ./Bsp
 )
 
 # Add project symbols (macros)

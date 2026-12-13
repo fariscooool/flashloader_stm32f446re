@@ -193,7 +193,7 @@ static void ym_prase_header(const uint8_t *data, uint16_t len, ym_file_t *file)
     memset(file, 0, sizeof(*file));
 
     /* 获取文件名 */
-    for(n == 0; n < (YM_NAME_MAX - 1); n++)
+    for(n = 0; n < (YM_NAME_MAX - 1); n++)
     {
         if(data[n] == 0x00) break;
         file->name[n] = (char)data[n];

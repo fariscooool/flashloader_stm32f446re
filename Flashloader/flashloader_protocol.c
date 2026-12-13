@@ -17,6 +17,7 @@
 #include "fl_port.h"
 #include "fl_staging.h"
 #include "ymodem.h"
+#include "app_flashloader.h"
 
 
 static void out_ch(char c)
@@ -162,3 +163,169 @@ static void cmd_download(void)
     }
     print_status(st, "download");
 }
+
+static void cmd_download(void)
+{
+    fl_staging_t    stg;
+    ym_cfg_t        cfg;
+    ym_file_t       file;
+    ym_sink_t       sink;
+    fl_status_t     st;
+
+    fl_staging_init(&st);
+
+    ym_cfg_default(&cfg);
+    proto_progress_reset();
+    cfg.progress = proto_progress;
+
+    sink = fl_staging_sink(&stg);
+
+    out_str("\r\n  Waiting for YModem (SOH/STX, CRC mode)...\r\n");
+    (void)fl_boot_begin_download();
+    st = ym_receive(&s_ym_io, &sink, &cfg, &file);
+
+    if(st == FL_OK)
+    {
+        out_str("\r\n  received ");
+        out_dec(file.size);
+        out_str(" bytes\r\n");
+        st = fl_boot_register_image(file.size, fl_staging_crc32(&stg));
+        print_status(st, "register image");
+        if(st == FL_OK)
+        {
+            out_str("  image verified, use [3] to install\r\n");
+        }
+        return;
+    }
+    print_status(st, "download");
+
+}
+
+static void cmd_info(void)
+{
+    const fl_info_record_t *rec = fl_boot_info();
+
+    out_str("\r\n  --- partitions ---\r\n");
+    out_str("  BL      ");   out_hex(MCU_FLASH_START_ADDRESS); out_str(" - "); out_hex(BL_FLASH_END_ADDRESS); out_str("\r\n");
+    out_str("  INFO    ");   out_hex(MCU_INFO_PAGE_START_ADDRESS); out_str(" - "); out_hex(BL_INFO_PAGE_END_ADDRESS);
+    out_str("  ("); out_dec((uint32_t)FL_INFO_PAGE_COUNT); out_str(" pages x "); out_dec((uint32_t)BL_INFO_PAGE_ERASE_SIZE); out_str("B)\r\n");
+    out_str("  APP_A   ");   out_hex(MCU_APP_START_ADDRESS); out_str(" - "); out_hex(APP_A_END_ADDRESS); out_str("\r\n");
+    out_str("  APP_B   ");   out_hex(MCU_BUFFER_START_ADDRESS); out_str(" - "); out_hex(APP_B_END_ADDRESS);
+    out_str((MCU_BUFFER_REGION == FL_REGION_EXT) ? "  (external)\r\n" : "\r\n");
+}
+
+// 将BUFFER区的固件搬运到APP区
+static void cmd_install(void)
+{
+    fl_status_t st;
+
+    proto_progress_reset();
+    out_str("\r\n  installing...\r\n");
+    st = fl_boot_apply_update();
+    out_str("\r\n");
+    print_status(st, "install");
+    if(st == FL_OK)
+    {
+        out_str("  APP_A is ready, reboot or use [5]\r\n");
+    }
+}
+
+// 将暂存区的固件清除
+static void cmd_erase_staging(void)
+{
+    fl_status_t st = fl_boot_erase_staging();
+
+    print_status(st, "erase staging");
+}
+
+static void cmd_boot_app(void)
+{
+    if(!fl_info_valid())
+    {
+        out_str("\r\n  no image\r\n");
+        return;
+    }
+    (void)fl_boot_reset_boot_tries();
+    if(!fl_boot_app_callable())
+    {
+        out_str("\r\n  APP_A is not bootable\r\n");
+        return;
+    }
+    out_str("\r\n  jumping to APP_A ...\r\n");
+    fl_boot_jump();
+}
+
+static void cmd_factory_reset(void)
+{
+    fl_status_t st;
+
+    out_str("\r\n  erase info page and staging, continue? [y/N] ");
+    {
+        int c = in_ch(5000U);
+        if((c != 'y') && (c != 'Y'))
+        {
+            out_str("\r\n  cancelled\r\n");
+            return;
+        }
+    }
+    st = fl_boot_factory_reset();
+    print_status(st, "factory reset");
+}
+
+void fl_proto_init(void)
+{
+    fl_boot_set_progress_cb(proto_progress);
+}
+
+void fl_proto_boot_window(uint32_t window_ms)
+{
+    uint32_t start = fl_port_tick_ms();
+
+    out_str("\r\n  press any key to enter bootloader (");
+    out_dec(window_ms);
+    out_str(" ms)...\r\n");
+
+    while((fl_port_tick_ms() - start) < window_ms)
+    {
+        int c = in_ch(10U);
+        if(c >= 0)
+        {
+            return 1;
+        }
+        fl_port_wdg_feed();
+    }
+    return 0;
+}
+
+void fl_proto_run(void)
+{
+    print_banner();
+    print_menu();
+
+    for(;;)
+    {
+        int c = in_ch(1000U);
+
+        fl_port_wdg_feed();
+        if(c < 0)
+        {
+            continue;
+        }
+        out_str("\r\n");
+
+        switch (c) {
+        case '1': cmd_download();       break;
+        case '2': cmd_info();           break;
+        case '3': cmd_install();        break;
+        case '4': cmd_erase_staging();  break;
+        case '5': cmd_boot_app();       break;
+        case '6': cmd_factory_reset();  break;
+        case '?': break;
+        default:
+            out_str("  unknown command\r\n");
+            break;
+        }
+        print_menu();
+    }
+}
+

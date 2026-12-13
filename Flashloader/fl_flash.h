@@ -66,7 +66,7 @@ fl_status_t fl_flash_read(fl_region_t region, uint32_t addr, void *buf, uint32_t
  * @param len       数据长度
  * @return fl_status_t 
  */
-fl_status_t fl_flash_write(fl_region_t region, uint32_t addr, void *buf, uint32_t len);
+fl_status_t fl_flash_write(fl_region_t region, uint32_t addr, const void *buf, uint32_t len);
 
 /**
  * @brief 获取包含addr的擦除单位的大小；如果区域不存在则返回0

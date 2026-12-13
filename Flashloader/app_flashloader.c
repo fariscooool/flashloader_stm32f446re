@@ -290,7 +290,7 @@ fl_status_t fl_boot_apply_update(void)
     }
 
     //搬运完成后复核
-    st = region_crc32(FL_REGION_MCU, MCU_APP_START_ADDRESS, rec.stg_size &crc);
+    st = region_crc32(FL_REGION_MCU, MCU_APP_START_ADDRESS, rec.stg_size, &crc);
     if(st != FL_OK)
     {
         return st;
@@ -553,6 +553,7 @@ const char *fl_boot_state_name(uint8_t state)
     case FL_IMG_VALID:       return "VALID";
     case FL_IMG_INVALID:     return "INVALID";
     default:                 return "UNKNOWN";
+    }
 }
 
 

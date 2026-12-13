@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#include "fl_type.h"
+
 
 /*
  * InfoPage 记录：双页轮转（page 0 / page 1 …），每页存一条完整记录。

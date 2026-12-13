@@ -127,7 +127,7 @@ fl_status_t fl_flash_read(fl_region_t region, uint32_t addr, void *buf, uint32_t
     return drv->read(addr, buf, len);
 }
 
-fl_status_t fl_flash_write(fl_region_t region, uint32_t addr, void *buf, uint32_t len)
+fl_status_t fl_flash_write(fl_region_t region, uint32_t addr, const void *buf, uint32_t len)
 {
     const fl_flash_drv_t *drv = fl_flash_drv(region);
     if(drv == NULL)

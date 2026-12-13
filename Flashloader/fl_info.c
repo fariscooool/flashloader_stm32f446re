@@ -28,7 +28,7 @@ FL_STATIC_ASSERT((sizeof(fl_info_record_t) < MCU_INFO_PAGE_SIZE), "record does n
 static struct
 {
     fl_info_record_t    rec;
-    int                 valid;
+    int                 valid;  /* 确认当前Info Page是否有效 */
     int                 page;   /* 当前有效记录所在的页号 */
 }s_ctx;
 

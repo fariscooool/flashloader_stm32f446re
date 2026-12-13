@@ -142,7 +142,7 @@ typedef enum {
 #endif
 
 #ifndef     MCU_BUFFER_SIZE
-#define     MCU_BUFFER_SIZE
+#define     MCU_BUFFER_SIZE             0x08000000
 #endif
 
 #ifndef     MCU_BUFFER_END_ADDRESS
