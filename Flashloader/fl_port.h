@@ -33,7 +33,8 @@ void fl_port_uart_flush(void);
 /* 系统复位（不复位 RAM，用于进 bootloader 或复位重试） */
 void fl_port_system_reset(void);
 
-/* 跳转到 app 并释放现场：设置 MSP / VTOR，然后跳 reset handler；不返回 */
+/* 必须从特权线程模式调用且中断未屏蔽；跳转失败进入 Error_Handler，不返回。
+ * IWDG 无法关闭，APP 必须及时喂狗。APP 必须链接到 app_base 并保持 VTOR 指向自身。 */
 void fl_port_jump_to_app(uint32_t app_base);
 
 /**

@@ -74,13 +74,15 @@ static int vector_looks_valid(void)
     {
         return 0;
     }
-    if((vector[0] < MCU_RAM_START_ADDRESS) || 
-       (vector[0] > MCU_RAM_END_ADDRESS) || 
-       (vector[0] & 0x03U) != 0)
+    if((vector[0] <= MCU_RAM_START_ADDRESS) ||
+       (vector[0] > MCU_RAM_END_ADDRESS + 1U) ||
+       (vector[0] & 0x07U) != 0)
     {
         return 0;
     }
-    if((vector[1] < MCU_APP_START_ADDRESS) || (vector[1] > MCU_APP_END_ADDRESS))
+    if(((vector[1] & 1U) == 0U) ||
+       ((vector[1] & ~1UL) < MCU_APP_START_ADDRESS) ||
+       ((vector[1] & ~1UL) > MCU_APP_END_ADDRESS))
     {
         return 0;
     }

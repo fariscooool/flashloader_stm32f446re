@@ -11,9 +11,16 @@
 
 
 #include "stm32f4xx_hal.h"
-#include "stm32"
+#include "main.h"
+#include "bsp_flash.h"
+#include "bsp_uart.h"
 #include "fl_port.h"
+#include "iwdg.h"
+#include "usart.h"
 
+#define UART_PUTC_TIMEOUT   100U
+
+static uint32_t uart_putc_error_cnt = 0;
 fl_flash_drv_t fl_drv_t[2];
 
 void fl_port_init(void)
@@ -28,22 +35,29 @@ uint32_t fl_port_tick_ms(void)
 
 void fl_port_wdg_feed(void)
 {
-
+    HAL_IWDG_Refresh(&hiwdg);
 }
 
 int fl_port_uart_getc(uint32_t timeout_ms)
 {
-
+    uint8_t data = 0;
+    if(bsp_uart_read_bytes(&data, 1))
+    {
+        return (int)data;
+    }
+    return -1;
 }
 
 void fl_port_uart_putc(uint8_t c)
 {
-
+    if(!bsp_uart_write_bytes(&c, 1, 100U)){
+        uart_putc_error_cnt++;
+    }
 }
 
 void fl_port_uart_flush(void)
 {
-
+    bsp_uart_flush();
 }
 
 void fl_port_system_reset(void)
@@ -53,7 +67,70 @@ void fl_port_system_reset(void)
 
 void fl_port_jump_to_app(uint32_t app_base)
 {
+    uint32_t app_stack;
+    uint32_t app_reset;
 
+    if ((__get_IPSR() != 0U) || ((__get_CONTROL() & 1U) != 0U) ||
+        (__get_PRIMASK() != 0U) ||
+        (__get_BASEPRI() != 0U) || (__get_FAULTMASK() != 0U) ||
+        (app_base < MCU_APP_START_ADDRESS) ||
+        (app_base > BSP_FLASH_END_ADDR - 8U) || ((app_base & 0x1FFU) != 0U))
+    {
+        Error_Handler();
+        return;
+    }
+
+    app_stack = *(const uint32_t *)app_base;
+    app_reset = *(const uint32_t *)(app_base + 4U);
+    if ((app_stack <= MCU_RAM_START_ADDRESS) ||
+        (app_stack > MCU_RAM_END_ADDRESS + 1U) || ((app_stack & 7U) != 0U) ||
+        ((app_reset & 1U) == 0U) ||
+        ((app_reset & ~1UL) < app_base) ||
+        ((app_reset & ~1UL) >= BSP_FLASH_END_ADDR))
+    {
+        Error_Handler();
+        return;
+    }
+
+    if ((HAL_UART_Abort(&huart1) != HAL_OK) || (HAL_RCC_DeInit() != HAL_OK))
+    {
+        Error_Handler();
+        return;
+    }
+
+    __disable_irq();
+    if (HAL_DeInit() != HAL_OK)
+    {
+        Error_Handler();
+        return;
+    }
+
+    SysTick->CTRL = 0U;
+    SysTick->LOAD = 0U;
+    SysTick->VAL = 0U;
+    SCB->ICSR = SCB_ICSR_PENDSTCLR_Msk | SCB_ICSR_PENDSVCLR_Msk;
+    for (uint32_t i = 0; i < (sizeof(NVIC->ICER) / sizeof(NVIC->ICER[0])); i++)
+    {
+        NVIC->ICER[i] = 0xFFFFFFFFUL;
+        NVIC->ICPR[i] = 0xFFFFFFFFUL;
+    }
+    SCB->VTOR = app_base;
+    __DSB();
+    __ISB();
+
+    /* No C stack access is permitted after switching to the application's MSP. */
+    __asm volatile (
+        "msr msp, %0\n"
+        "movs r2, #0\n"
+        "msr control, r2\n"
+        "isb\n"
+        "cpsie i\n"
+        "bx %1\n"
+        :
+        : "r" (app_stack), "r" (app_reset)
+        : "r2", "memory"
+    );
+    __builtin_unreachable();
 }
 
 const fl_flash_drv_t *fl_port_flash_drv(fl_region_t region)

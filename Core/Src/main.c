@@ -27,6 +27,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "bsp_uart.h"
+#include "app_mian.h"
 
 /* USER CODE END Includes */
 
@@ -95,15 +97,20 @@ int main(void)
   MX_TIM6_Init();
   MX_USART1_UART_Init();
   MX_SPI2_Init();
-  MX_IWDG_Init();
+  // MX_IWDG_Init();
   /* USER CODE BEGIN 2 */
-
+  if (!bsp_uart_init())
+  {
+    Error_Handler();
+  }
+  app_init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    app_loop();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

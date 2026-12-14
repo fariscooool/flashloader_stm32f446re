@@ -48,7 +48,11 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
+    ./App/app_main.c
+    ./App/RTT/SEGGER_RTT_printf.c
+    ./App/RTT/SEGGER_RTT.c
     ./Bsp/bsp_ext_flash.c
+    ./Bsp/bsp_flash.c
     ./Bsp/bsp_spi.c
     ./Bsp/bsp_uart.c
     ./Flashloader/fl_port.c
@@ -65,6 +69,8 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
     ./Flashloader
     ./Bsp
+    ./App
+    ./App/RTT
 )
 
 # Add project symbols (macros)
