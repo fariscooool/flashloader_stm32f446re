@@ -145,15 +145,13 @@ static void cmd_download(void)
 
     sink = fl_staging_sink(&stg);
 
-    //ADD_DRIVER_HERE
-    // (void)fl_boot_begin_download();
+    (void)fl_boot_begin_download();
     st = ym_receive(&s_ym_io, &sink, &cfg, &file);
     if(st == FL_OK) 
     {
         out_str("\r\n  received ");
         out_dec(file.size);
         out_str(" bytes\r\n");
-        //ADD_DRIVER_HERE
         st = fl_boot_register_image(file.size, fl_staging_crc32(&stg));
         print_status(st, "register image");
         if (st == FL_OK) {
@@ -277,7 +275,7 @@ void fl_proto_init(void)
     fl_boot_set_progress_cb(proto_progress);
 }
 
-void fl_proto_boot_window(uint32_t window_ms)
+int fl_proto_boot_window(uint32_t window_ms)
 {
     uint32_t start = fl_port_tick_ms();
 

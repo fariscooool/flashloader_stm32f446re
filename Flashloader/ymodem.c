@@ -386,8 +386,7 @@ fl_status_t ym_receive(const ym_io_t *io, const ym_sink_t *sink,
                 cfg->progress(file->size, file->declared_size);
             }
             /* 喂狗 */
-            //ADD_DRIVER_HERE
-            //fl_port_wdg_feed();
+            fl_port_wdg_feed();
         }
         else if(pkt.seq == (expect - 1))
         {

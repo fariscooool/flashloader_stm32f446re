@@ -56,8 +56,7 @@ uint32_t fl_crc32_update(uint32_t crc, const void *data, size_t len)
         /* 1MB 镜像的 CRC 在低速主频下要几百毫秒，不能饿死看门狗 */
         if (++tick >= 4096U) {
             tick = 0U;
-            //ADD_DRIVER_HERE
-            // fl_port_wdg_feed();
+            fl_port_wdg_feed();
         }
     }
     return crc;

@@ -30,8 +30,7 @@ static void report_progress(uint32_t done, uint32_t total)
         s_progress_cb(done, total);
     }
 
-    //ADD_DRIVER_HERE
-    // fl_port_wdg_feed();
+    fl_port_wdg_feed();
 }
 
 //计算某个区域[base, base+size) 的CRC32
@@ -181,11 +180,14 @@ fl_status_t fl_boot_init(void)
 {
     fl_status_t st;
 
+    // 绑定flash驱动
     st = fl_flash_init();
     if(st != FL_OK)
     {
         return st;
     }
+
+    // 加载并确认Info Page参数
     st = fl_info_load();
     if(st == FL_OK)
     {
@@ -195,6 +197,8 @@ fl_status_t fl_boot_init(void)
     {
         return st;
     }
+
+    // InfoPage丢失，从APP区反推
     return recover_from_app();
 
 }
@@ -225,7 +229,7 @@ fl_status_t fl_boot_apply_update(void)
     {
         return FL_ENOIMG;
     }
-    if((cur->state != (uint8_t)FL_IMG_READY) && (cur->state != (uint8_t)FL_IMG_READY))
+    if((cur->state != (uint8_t)FL_IMG_READY) && (cur->state != (uint8_t)FL_IMG_LOADING))
     {
         return FL_EBADSTATE;
     }

@@ -204,7 +204,6 @@ STM32_Programmer_CLI -c port=SWD -w build\Debug\flashloader_stm32f446re.elf -v -
 - [ ] 实现 `fl_port_*` 移植层：USART1 轮询收发（或 DMA）、TIM6 毫秒节拍、内部 Flash 读写擦（含等待/错误处理）、`fl_port_jump_to_app()`、`fl_port_system_reset()`
 - [ ] 决定并实现暂存区（外部 SPI Flash 驱动或内部扇区）
 - [ ] 实现 [app_flashloader.c](Flashloader/app_flashloader.c) 中全部接口
-- [ ] 补全串口菜单命令 2~6 与主循环分发（含看门狗喂狗挂点，代码中 `ADD_DRIVER_HERE` 标记处）
 - [ ] 下载开始前接入 `fl_boot_begin_download()`（[flashloader_protocol.c](Flashloader/flashloader_protocol.c) 中当前被注释），避免用旧的 CRC 登记被覆盖了一半的暂存镜像
 - [ ] 在顶层 CMake 中加入 `Flashloader/` 源码与 `include_directories`
 - [ ] 上位机联调：正常下载、CRC 错误、长度不符、主动中止、下载中掉电、搬运中掉电

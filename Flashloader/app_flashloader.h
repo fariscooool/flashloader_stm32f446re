@@ -13,7 +13,7 @@ typedef void (*fl_boot_progress_cb_t)(uint32_t done, uint32_t total);
 /**
  * 初始化：绑定 flash 驱动、载入 InfoPage。
  * InfoPage 完全无效时尝试从 A 区镜像重建记录（SWD 直接烧过 app 的场景）。
- * 返回 FL_OK（有可用记录）或 FL_ENOIMG（需要串口救砖）。
+ * 返回 FL_OK（有可用记录）或 FL_ENOIMG（需要串口救砖）,或者其他，。
  */
 fl_status_t fl_boot_init(void);
 

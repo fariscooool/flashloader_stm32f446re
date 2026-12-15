@@ -215,8 +215,7 @@ fl_status_t fl_flash_erase(fl_region_t region, uint32_t addr, uint32_t len)
             return st;
         }
         /*feed watchdog.*/
-        /* ADD_DRIVER_HERE */
-        // fl_port_wdg_feed();
+        fl_port_wdg_feed();
         addr += unit;
         len -= unit;
     }

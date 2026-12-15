@@ -1,10 +1,6 @@
 #ifndef __FL_CONFIG_H__
 #define __FL_CONFIG_H__
 
-//部分驱动未加，用ADD_DRIVER_HERE标记，防止忘记
-//ADD_DRIVER_HERE
-//ADD_DRIVER_HERE
-//ADD_DRIVER_HERE
 
 #ifndef     MCU_MODEL
 #define     MCU_MODEL                        "STM32F446RET6"

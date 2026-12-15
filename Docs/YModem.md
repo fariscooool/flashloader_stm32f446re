@@ -523,11 +523,6 @@ if (st != FL_OK) {
 
 数据帧写入成功后保留了喂狗挂点：
 
-```c
-/* 喂狗 */
-//ADD_DRIVER_HERE
-//fl_port_wdg_feed();
-```
 
 移植时需要替换为实际的 `fl_port_wdg_feed()`（注意 [fl_crc.c](../Flashloader/fl_crc.c) 中的 CRC32 计算已经调用了 `fl_port_wdg_feed()`，两处命名需统一）。
 

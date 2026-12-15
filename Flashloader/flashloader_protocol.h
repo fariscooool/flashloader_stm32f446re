@@ -15,7 +15,7 @@ void fl_proto_init(void);
  * 
  * @param window_ms 
  */
-void fl_proto_boot_window(uint32_t window_ms);
+int fl_proto_boot_window(uint32_t window_ms);
 
 /**
  * @brief 串口菜单主循环

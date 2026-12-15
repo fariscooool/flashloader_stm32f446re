@@ -133,7 +133,7 @@ void bsp_uart_flush(void)
 
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t size)
 {
-    uint16_t position;
+    uint16_t count;
     uint32_t primask;
     (void)size;
 
@@ -142,21 +142,20 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t size)
         return;
     }
 
-    primask = __get_PRIMASK();
-    __disable_irq();
-    /* Read the live DMA position: USART and DMA IRQs can arrive out of order. */
-    position = UART_RX_BUFFER_SIZE - __HAL_DMA_GET_COUNTER(huart->hdmarx);
-    if(position == UART_RX_BUFFER_SIZE)
+    if(huart->RxEventType == HAL_UART_RXEVENT_IDLE)
     {
-        position = 0;
-    }
+        primask = __get_PRIMASK();
+        __disable_irq();
+        /* Read the live DMA position: USART and DMA IRQs can arrive out of order. */
+        count = __HAL_DMA_GET_COUNTER(huart->hdmarx);
 
-    while(rx_position != position)
-    {
-        ring_buff_push(s_rx_buff[rx_position]);
-        rx_position = (rx_position + 1) % UART_RX_BUFFER_SIZE;
+        for(int i = 0; i < count; i++)
+        {
+            ring_buff_push(s_rx_buff[i]);
+        }
+        __set_PRIMASK(primask);
     }
-    __set_PRIMASK(primask);
+    HAL_UARTEx_ReceiveToIdle_DMA(huart, s_rx_buff, sizeof(s_rx_buff));
 }
 
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)

@@ -27,11 +27,11 @@ typedef enum {
 }fl_img_state_t;
 
 typedef struct {
-    uint32_t    magic;
-    uint16_t    version;
+    uint32_t    magic;          /**MAGIC值，用于标记InfoPage区是否被写入或者是否损毁 */
+    uint16_t    version;        /**FlashLoader软件版本 */
     uint16_t    seq;            /*!< 递增序号，用于在两页之间选最新记录 */
     uint8_t     state;          /*!< fl_img_state_t */
-    uint8_t     flags;
+    uint8_t     flags;          /**无效位 */
     uint16_t    reserved0;
     uint32_t    app_base;       /*!< A 区基地址（防止分区表变更后误用旧记录） */
     uint32_t    app_size;       /*!< A 区镜像长度 */

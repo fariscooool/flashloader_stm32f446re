@@ -13,6 +13,7 @@
 #include "stm32f4xx_hal.h"
 #include "main.h"
 #include "bsp_flash.h"
+#include "bsp_ext_flash.h"
 #include "bsp_uart.h"
 #include "fl_port.h"
 #include "iwdg.h"
@@ -25,7 +26,7 @@ fl_flash_drv_t fl_drv_t[2];
 
 void fl_port_init(void)
 {
-
+    //Init在外部已完成
 }
 
 uint32_t fl_port_tick_ms(void)
@@ -133,8 +134,51 @@ void fl_port_jump_to_app(uint32_t app_base)
     __builtin_unreachable();
 }
 
+static fl_status_t ext_flash_erase_range(uint32_t addr, uint32_t len)
+{
+    if(bsp_ef_erase_range(addr, len))
+    {
+        return FL_OK;
+    }
+    return FL_ENOTSUP;
+}
+
+static fl_status_t ext_flash_write(uint32_t addr, const void *buf, uint32_t len)
+{
+
+    if(bsp_ef_write(addr, buf, len))
+    {
+        return FL_OK;
+    }
+
+    return FL_ENOTSUP;
+}
+
+static fl_status_t ext_flash_read(uint32_t addr, void *buf, uint32_t len)
+{
+    if(bsp_ef_read(addr, buf, len))
+    {
+        return FL_OK;
+    }
+    return FL_ENOTSUP;
+}
+
 const fl_flash_drv_t *fl_port_flash_drv(fl_region_t region)
 {
 
+    if(region == FL_REGION_EXT)
+    {
+        fl_drv_t[FL_REGION_EXT].erase = ext_flash_erase_range;
+        fl_drv_t[FL_REGION_EXT].write = ext_flash_write;
+        fl_drv_t[FL_REGION_EXT].read  = ext_flash_read;
+        fl_drv_t[FL_REGION_EXT].init  = NULL;
+    }
+    if(region == FL_REGION_MCU)
+    {
+        fl_drv_t[FL_REGION_EXT].erase = bsp_flash_erase;
+        fl_drv_t[FL_REGION_EXT].write = bsp_flash_write;
+        fl_drv_t[FL_REGION_EXT].read  = bsp_flash_read;
+        fl_drv_t[FL_REGION_EXT].init  = bsp_flash_init;
+    }
 }
 
