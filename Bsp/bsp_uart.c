@@ -62,13 +62,27 @@ static void ring_buffer_flush(void)
 
 int bsp_uart_init(void)
 {
+    uint8_t init_cnt = 3;
+    HAL_StatusTypeDef st = HAL_OK;
     if(huart1.RxState != HAL_UART_STATE_READY)
+    {
+        HAL_UART_Abort(&huart1);
+        HAL_UART_DMAPause(&huart1);
+        // return 0;
+    }
+
+    ring_buff_init();
+
+    do{
+        st = HAL_UARTEx_ReceiveToIdle_DMA(&huart1, s_rx_buff, sizeof(s_rx_buff));
+    }while((st != HAL_OK) && (init_cnt--));
+
+    if(st != HAL_OK)
     {
         return 0;
     }
 
-    ring_buff_init();
-    return HAL_UARTEx_ReceiveToIdle_DMA(&huart1, s_rx_buff, sizeof(s_rx_buff)) == HAL_OK;
+    return 1;
 }
 
 int bsp_uart_write_bytes(uint8_t *data, size_t len, uint32_t timeout)
@@ -128,7 +142,12 @@ uint32_t bsp_uart_rx_errors(void)
 
 void bsp_uart_flush(void)
 {
+    HAL_UART_Abort(&huart1);
+    HAL_UART_DMAPause(&huart1);
+    
     ring_buffer_flush();
+
+    (void)HAL_UARTEx_ReceiveToIdle_DMA(&huart1, s_rx_buff, sizeof(s_rx_buff));
 }
 
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t size)
@@ -142,14 +161,14 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t size)
         return;
     }
 
-    if(huart->RxEventType == HAL_UART_RXEVENT_IDLE)
+    if(huart->RxEventType == HAL_UART_RXEVENT_IDLE || huart->RxEventType == HAL_UART_RXEVENT_TC )
     {
         primask = __get_PRIMASK();
         __disable_irq();
         /* Read the live DMA position: USART and DMA IRQs can arrive out of order. */
         count = __HAL_DMA_GET_COUNTER(huart->hdmarx);
 
-        for(int i = 0; i < count; i++)
+        for(int i = 0; i < (sizeof(s_rx_buff) - count); i++)
         {
             ring_buff_push(s_rx_buff[i]);
         }
@@ -163,5 +182,7 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
     if(huart == &huart1)
     {
         rx_errors |= HAL_UART_GetError(huart);
+
+        HAL_UARTEx_ReceiveToIdle_DMA(huart, s_rx_buff, sizeof(s_rx_buff));
     }
 }

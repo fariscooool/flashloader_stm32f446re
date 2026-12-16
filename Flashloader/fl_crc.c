@@ -11,6 +11,7 @@
 
 
 #include "fl_crc.h"
+#include "fl_port.h"
 
 uint16_t fl_crc16_update(uint16_t crc, const void *data, size_t len)
 {

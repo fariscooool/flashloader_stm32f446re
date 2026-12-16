@@ -53,7 +53,7 @@ static fl_status_t region_crc32(fl_region_t region, uint32_t base, uint32_t size
         {
             return st;
         }
-        crc = fl_crc16_update(crc, buf, chunk);
+        crc = fl_crc32_update(crc, buf, chunk);
         off += chunk;
         fl_port_wdg_feed();
     }

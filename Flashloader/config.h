@@ -15,7 +15,7 @@
  */
 
 #ifndef     FL_USE_EXT_FLASH
-#define     FL_USE_EXT_FLASH                0
+#define     FL_USE_EXT_FLASH                1
 #endif
 
 /**
@@ -42,7 +42,7 @@
 
 // MCUFlash总大小
 #ifndef     MCU_FLASH_SIZE                  
-#define     MCU_FLASH_SIZE                  0x00800000UL
+#define     MCU_FLASH_SIZE                  0x00080000UL
 #endif
 
 // MCU Flash结尾地址
@@ -70,6 +70,10 @@
 #define     MCU_FLASHLOADER_END_ADDRESS     (MCU_FLASH_START_ADDRESS + MCU_FLASHLOADER_SIZE - 1U) 
 #endif
 
+#ifndef FL_INFO_PAGE_COUNT
+#define FL_INFO_PAGE_COUNT      2               /* 扛掉电，使用两组InfoPage */
+#endif
+
 // Flashloader InfoPage 起始地址
 #ifndef     MCU_INFO_PAGE_START_ADDRESS           
 #define     MCU_INFO_PAGE_START_ADDRESS     (MCU_FLASHLOADER_START_ADDRESS + MCU_FLASHLOADER_SIZE)        // InfoPage 地址
@@ -81,26 +85,22 @@
 #endif
 
 #ifndef     MCU_INFO_PAGE_END_ADDRESS              
-#define     MCU_INFO_PAGE_END_ADDRESS       (MCU_INFO_PAGE_START_ADDRESS + MCU_MIN_FLASH_PAGE_SIZE - 1U)
-#endif
-
-#ifndef FL_INFO_PAGE_COUNT
-#define FL_INFO_PAGE_COUNT      2               /* 扛掉电，使用两组InfoPage */
+#define     MCU_INFO_PAGE_END_ADDRESS       (MCU_INFO_PAGE_START_ADDRESS + MCU_MIN_FLASH_PAGE_SIZE * FL_INFO_PAGE_COUNT - 1U)
 #endif
 
 // APP起始地址
 #ifndef     MCU_APP_START_ADDRESS                 
-#define     MCU_APP_START_ADDRESS           (MCU_INFO_PAGE_START_ADDRESS + MCU_MIN_FLASH_PAGE_SIZE * FL_INFO_PAGE_COUNT)
+#define     MCU_APP_START_ADDRESS           (MCU_INFO_PAGE_START_ADDRESS + MCU_INFO_PAGE_SIZE * FL_INFO_PAGE_COUNT)
 #endif      
 
 // APP分区大小 
 #ifndef     MCU_APP_SIZE                    
-#define     MCU_APP_SIZE                    (MCU_FLASH_SIZE - MCU_FLASHLOADER_SIZE - MCU_INFO_PAGE_SIZE)
+#define     MCU_APP_SIZE                    (MCU_FLASH_SIZE - MCU_FLASHLOADER_SIZE - MCU_INFO_PAGE_SIZE * FL_INFO_PAGE_COUNT)
 #endif
 
 // APP分区结束地址
 #ifndef     MCU_APP_END_ADDRESS             
-#define     MCU_APP_END_ADDRESS             (MCU_FLASH_START_ADDRESS + MCU_FLASH_SIZE - 1U)
+#define     MCU_APP_END_ADDRESS             (MCU_APP_START_ADDRESS + MCU_APP_SIZE - 1U)
 #endif  
 
 /**
@@ -116,37 +116,37 @@ typedef enum {
 #if         FL_USE_EXT_FLASH
 
 #ifndef     MCU_BUFFER_START_ADDRESS
-#define     MCU_BUFFER_START_ADDRESS
+#define     MCU_BUFFER_START_ADDRESS        0x00000000
 #endif
 
 #ifndef     MCU_BUFFER_SIZE
-#define     MCU_BUFFER_SIZE
+#define     MCU_BUFFER_SIZE                 0x00008000
 #endif
 
 #ifndef     MCU_BUFFER_END_ADDRESS
-#define     MCU_BUFFER_END_ADDRESS
+#define     MCU_BUFFER_END_ADDRESS          (MCU_BUFFER_START_ADDRESS + MCU_BUFFER_SIZE - 1U)
 #endif
 
 #ifndef     MCU_BUFFER_REGION
-#define     MCU_BUFFER_REGION       FL_REGION_EXT
+#define     MCU_BUFFER_REGION               FL_REGION_EXT
 #endif
 
 #else   
 
 #ifndef     MCU_BUFFER_START_ADDRESS        
-#define     MCU_BUFFER_START_ADDRESS    0x00000000
+#define     MCU_BUFFER_START_ADDRESS        0x00000000
 #endif
 
 #ifndef     MCU_BUFFER_SIZE
-#define     MCU_BUFFER_SIZE             0x08000000
+#define     MCU_BUFFER_SIZE                 0x08000000
 #endif
 
 #ifndef     MCU_BUFFER_END_ADDRESS
-#define     MCU_BUFFER_END_ADDRESS
+#define     MCU_BUFFER_END_ADDRESS          (MCU_BUFFER_START_ADDRESS + MCU_BUFFER_SIZE - 1U)
 #endif
 
 #ifndef     MCU_BUFFER_REGION
-#define     MCU_BUFFER_REGION       FL_REGION_MCU 
+#define     MCU_BUFFER_REGION               FL_REGION_MCU 
 #endif
 
 #endif

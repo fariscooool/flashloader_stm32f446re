@@ -25,7 +25,7 @@ void app_init(void)
     // bsp层初始化
     bsp_ef_init();          // ext flash初始化
     // bootloader初始化
-    fl_proto_init();
+    fl_proto_init(); 
     log_i("Init finish.");
     
 }

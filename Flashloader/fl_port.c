@@ -42,11 +42,18 @@ void fl_port_wdg_feed(void)
 int fl_port_uart_getc(uint32_t timeout_ms)
 {
     uint8_t data = 0;
-    if(bsp_uart_read_bytes(&data, 1))
+    uint32_t t0 = 0;
+    uint8_t ok = 0;
+    t0 = HAL_GetTick();
+    while (HAL_GetTick() - t0 < timeout_ms)
     {
-        return (int)data;
+        if(bsp_uart_read_bytes(&data, 1))
+        {
+            ok = 1;
+            break;
+        }
     }
-    return -1;
+    return ((ok)? (int)data : -1);
 }
 
 void fl_port_uart_putc(uint8_t c)
@@ -166,6 +173,11 @@ static fl_status_t ext_flash_read(uint32_t addr, void *buf, uint32_t len)
 const fl_flash_drv_t *fl_port_flash_drv(fl_region_t region)
 {
 
+    if((region != FL_REGION_EXT) && (region != FL_REGION_MCU))
+    {
+        return NULL;
+    }
+
     if(region == FL_REGION_EXT)
     {
         fl_drv_t[FL_REGION_EXT].erase = ext_flash_erase_range;
@@ -175,10 +187,12 @@ const fl_flash_drv_t *fl_port_flash_drv(fl_region_t region)
     }
     if(region == FL_REGION_MCU)
     {
-        fl_drv_t[FL_REGION_EXT].erase = bsp_flash_erase;
-        fl_drv_t[FL_REGION_EXT].write = bsp_flash_write;
-        fl_drv_t[FL_REGION_EXT].read  = bsp_flash_read;
-        fl_drv_t[FL_REGION_EXT].init  = bsp_flash_init;
+        fl_drv_t[FL_REGION_MCU].erase = bsp_flash_erase;
+        fl_drv_t[FL_REGION_MCU].write = bsp_flash_write;
+        fl_drv_t[FL_REGION_MCU].read  = bsp_flash_read;
+        fl_drv_t[FL_REGION_MCU].init  = bsp_flash_init;
     }
+
+    return &fl_drv_t[region];
 }
 

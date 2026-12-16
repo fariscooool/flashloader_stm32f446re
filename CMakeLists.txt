@@ -62,6 +62,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ./Flashloader/fl_info.c
     ./Flashloader/fl_staging.c
     ./Flashloader/ymodem.c
+    ./Flashloader/flashloader_protocol.c
 )
 
 # Add include paths

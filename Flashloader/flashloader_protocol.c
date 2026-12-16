@@ -145,8 +145,10 @@ static void cmd_download(void)
 
     sink = fl_staging_sink(&stg);
 
+    out_str("\r\n  Waiting for YModem (SOH/STX, CRC mode)...\r\n");
     (void)fl_boot_begin_download();
     st = ym_receive(&s_ym_io, &sink, &cfg, &file);
+
     if(st == FL_OK) 
     {
         out_str("\r\n  received ");
@@ -162,53 +164,16 @@ static void cmd_download(void)
     print_status(st, "download");
 }
 
-static void cmd_download(void)
-{
-    fl_staging_t    stg;
-    ym_cfg_t        cfg;
-    ym_file_t       file;
-    ym_sink_t       sink;
-    fl_status_t     st;
-
-    fl_staging_init(&st);
-
-    ym_cfg_default(&cfg);
-    proto_progress_reset();
-    cfg.progress = proto_progress;
-
-    sink = fl_staging_sink(&stg);
-
-    out_str("\r\n  Waiting for YModem (SOH/STX, CRC mode)...\r\n");
-    (void)fl_boot_begin_download();
-    st = ym_receive(&s_ym_io, &sink, &cfg, &file);
-
-    if(st == FL_OK)
-    {
-        out_str("\r\n  received ");
-        out_dec(file.size);
-        out_str(" bytes\r\n");
-        st = fl_boot_register_image(file.size, fl_staging_crc32(&stg));
-        print_status(st, "register image");
-        if(st == FL_OK)
-        {
-            out_str("  image verified, use [3] to install\r\n");
-        }
-        return;
-    }
-    print_status(st, "download");
-
-}
-
 static void cmd_info(void)
 {
-    const fl_info_record_t *rec = fl_boot_info();
+    // const fl_info_record_t *rec = fl_boot_info();
 
     out_str("\r\n  --- partitions ---\r\n");
-    out_str("  BL      ");   out_hex(MCU_FLASH_START_ADDRESS); out_str(" - "); out_hex(BL_FLASH_END_ADDRESS); out_str("\r\n");
-    out_str("  INFO    ");   out_hex(MCU_INFO_PAGE_START_ADDRESS); out_str(" - "); out_hex(BL_INFO_PAGE_END_ADDRESS);
-    out_str("  ("); out_dec((uint32_t)FL_INFO_PAGE_COUNT); out_str(" pages x "); out_dec((uint32_t)BL_INFO_PAGE_ERASE_SIZE); out_str("B)\r\n");
-    out_str("  APP_A   ");   out_hex(MCU_APP_START_ADDRESS); out_str(" - "); out_hex(APP_A_END_ADDRESS); out_str("\r\n");
-    out_str("  APP_B   ");   out_hex(MCU_BUFFER_START_ADDRESS); out_str(" - "); out_hex(APP_B_END_ADDRESS);
+    out_str("  BL      ");   out_hex(MCU_FLASH_START_ADDRESS); out_str(" - "); out_hex(MCU_FLASH_END_ADDRESS); out_str("\r\n");
+    out_str("  INFO    ");   out_hex(MCU_INFO_PAGE_START_ADDRESS); out_str(" - "); out_hex(MCU_INFO_PAGE_END_ADDRESS);
+    out_str("  ("); out_dec((uint32_t)FL_INFO_PAGE_COUNT); out_str(" pages x "); out_dec((uint32_t)MCU_INFO_PAGE_SIZE); out_str("B)\r\n");
+    out_str("  APP_A   ");   out_hex(MCU_APP_START_ADDRESS); out_str(" - "); out_hex(MCU_APP_END_ADDRESS); out_str("\r\n");
+    out_str("  APP_B   ");   out_hex(MCU_BUFFER_START_ADDRESS); out_str(" - "); out_hex(MCU_BUFFER_END_ADDRESS);
     out_str((MCU_BUFFER_REGION == FL_REGION_EXT) ? "  (external)\r\n" : "\r\n");
 }
 
@@ -318,12 +283,12 @@ void fl_proto_run(void)
         case '4': cmd_erase_staging();  break;
         case '5': cmd_boot_app();       break;
         case '6': cmd_factory_reset();  break;
-        case '?': break;
+        case '?': print_menu();         break;
         default:
             out_str("  unknown command\r\n");
             break;
         }
-        print_menu();
+        
     }
 }
 

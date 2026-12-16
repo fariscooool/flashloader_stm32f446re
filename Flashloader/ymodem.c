@@ -12,6 +12,7 @@
 #include "ymodem.h"
 #include "fl_crc.h"
 #include "config.h"
+#include "fl_port.h"
 
 #include <string.h>
 
@@ -276,7 +277,7 @@ fl_status_t ym_receive(const ym_io_t *io, const ym_sink_t *sink,
     uint32_t    retry     = 0U;
     int         eot_seen  = 0;
 
-    if((io == NULL) || (sink == NULL) || (cfg == NULL) || (file == NULL) || (io->putc == NULL))
+    if((io == NULL) || (sink == NULL) || (cfg == NULL) || (file == NULL) || (io->putc == NULL) || (io->getc == NULL))
     {
         return FL_EINVAL;
     } 
