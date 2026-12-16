@@ -84,3 +84,12 @@ desktop.ini
 *.rej
 *.tmp
 *~
+
+# 上位机 Python 环境与打包产物
+/host/.venv/
+__pycache__/
+*.py[cod]
+/host/build/
+/host/dist/
+/host/*.spec
+
