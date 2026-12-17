@@ -18,6 +18,8 @@
 #include "fl_port.h"
 #include "iwdg.h"
 #include "usart.h"
+#include "spi.h"
+#include "tim.h"
 
 #define UART_PUTC_TIMEOUT   100U
 
@@ -73,6 +75,24 @@ void fl_port_system_reset(void)
 
 }
 
+static void port_deinit_peripherals(void)
+{
+    /* 先停止正在进行的串口/DMA 传输，再把各外设恢复到反初始化状态 */
+    (void)HAL_UART_Abort(&huart1);
+    (void)HAL_UART_DeInit(&huart1);     /* USART1 时钟、PA9/PA10、DMA、USART1 IRQ */
+    (void)HAL_SPI_DeInit(&hspi2);       /* SPI2 时钟、PB13~PB15、SPI2 IRQ */
+    (void)HAL_TIM_Base_DeInit(&htim6);  /* TIM6 时钟 */
+
+    /* PB12 为外部 Flash 片选（GPIO 输出），CubeMX 未生成对应 DeInit，手动恢复默认输入态 */
+    HAL_GPIO_DeInit(GPIOB, GPIO_PIN_12);
+
+    /* HAL_RCC_DeInit 不会清外设时钟使能位，这里补齐 */
+    __HAL_RCC_DMA2_CLK_DISABLE();
+    __HAL_RCC_GPIOA_CLK_DISABLE();
+    __HAL_RCC_GPIOB_CLK_DISABLE();
+    __HAL_RCC_GPIOH_CLK_DISABLE();
+}
+
 void fl_port_jump_to_app(uint32_t app_base)
 {
     uint32_t app_stack;
@@ -100,7 +120,9 @@ void fl_port_jump_to_app(uint32_t app_base)
         return;
     }
 
-    if ((HAL_UART_Abort(&huart1) != HAL_OK) || (HAL_RCC_DeInit() != HAL_OK))
+    port_deinit_peripherals();
+
+    if (HAL_RCC_DeInit() != HAL_OK)
     {
         Error_Handler();
         return;
@@ -113,6 +135,13 @@ void fl_port_jump_to_app(uint32_t app_base)
         return;
     }
 
+    /* 外设已全部反初始化，清掉剩余的时钟使能位，恢复为复位默认值 */
+    RCC->AHB1ENR = 0U;
+    RCC->AHB2ENR = 0U;
+    RCC->AHB3ENR = 0U;
+    RCC->APB1ENR = 0U;
+    RCC->APB2ENR = 0U;
+
     SysTick->CTRL = 0U;
     SysTick->LOAD = 0U;
     SysTick->VAL = 0U;
@@ -122,9 +151,17 @@ void fl_port_jump_to_app(uint32_t app_base)
         NVIC->ICER[i] = 0xFFFFFFFFUL;
         NVIC->ICPR[i] = 0xFFFFFFFFUL;
     }
+    for (uint32_t i = 0; i < (sizeof(NVIC->IP) / sizeof(NVIC->IP[0])); i++)
+    {
+        NVIC->IP[i] = 0U;
+    }
+    SCB->AIRCR = (0x05FAUL << SCB_AIRCR_VECTKEY_Pos);
     SCB->VTOR = app_base;
     __DSB();
     __ISB();
+
+    /* IWDG 一旦启动无法关闭，跳转前刷新一次给 APP 留出完整超时窗口；APP 必须自行持续喂狗 */
+    fl_port_wdg_feed();
 
     /* No C stack access is permitted after switching to the application's MSP. */
     __asm volatile (

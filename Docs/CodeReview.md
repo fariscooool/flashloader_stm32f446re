@@ -321,7 +321,6 @@ file->name[++n] = '\0';
 
 - **TIM6** 已初始化但从未启动，`fl_port_tick_ms()` 实际使用 `HAL_GetTick()`。TIM6 是死配置，可删除或在 CubeMX 中关闭。
 - **SPI2**：`FL_USE_EXT_FLASH=0` 时仍初始化并探测外部 Flash，应在宏关闭时跳过，或将外部 Flash 作为默认暂存区。
-- **IWDG**：要么真正启用并核算超时，要么移除所有喂狗调用（当前 `fl_port_wdg_feed()` 为空实现）。
 - **SPI2 IRQ**：目前驱动全部为轮询，`SPI2_IRQn` 在 CubeMX 中配置为开启（优先级 0），未使用；可在 `.ioc` 中关闭以简化。
 
 ### 3.3 精简未使用接口

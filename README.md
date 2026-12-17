@@ -29,7 +29,7 @@ STM32F446RET6 Flashloader —— 通过串口 YModem 接收固件、写入外部
 | 调试串口 | USART1：PA9 (TX) / PA10 (RX)，115200 8N1。RX 使用 DMA2_Stream2 + IDLE 空闲中断（`HAL_UARTEx_ReceiveToIdle_DMA`）写入 4 KB 环形缓冲；TX 为阻塞发送 |
 | 外部 Flash | GD25Q16E（16 Mbit / 2 MB，SPI NOR）：SPI2 主机 PB13 (SCK) / PB14 (MISO) / PB15 (MOSI)，PB12 作为片选（低有效），SPI2 约 20 Mbit/s，轮询方式访问；上电通过 JEDEC ID（`C8 40 15`）校验器件 |
 | 时基 | 使用 HAL SysTick（`HAL_GetTick()`）提供毫秒节拍；TIM6 已在 CubeMX 中配置但当前未作为时基使用 |
-| 看门狗 | IWDG 驱动（[iwdg.c](Core/Src/iwdg.c)）与 `.ioc` 配置已保留，当前调试阶段 `main.c` 中 `MX_IWDG_Init()` 处于注释状态，`fl_port_wdg_feed()` 为空实现 |
+| 看门狗 | IWDG 已启用：预分频 64 / 重装 4095，LSI ≈ 32 kHz 时超时约 8.2 s；Bootloader 在轮询、擦除、CRC、搬运及跳转前喂狗。IWDG 启动后无法关闭，跳转到 APP 后仍持续运行，APP 必须自行周期性喂狗 |
 | 调试打印 | SEGGER RTT（`App/RTT/`），`LOG.h` 提供 `log_i / log_w / log_e / log_a` |
 | 工程生成 | STM32CubeMX（[flashloader_stm32f446re.ioc](flashloader_stm32f446re.ioc)），CMake + arm-none-eabi-gcc |
 
