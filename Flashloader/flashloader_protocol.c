@@ -288,7 +288,6 @@ void fl_proto_run(void)
             out_str("  unknown command\r\n");
             break;
         }
-        
     }
 }
 

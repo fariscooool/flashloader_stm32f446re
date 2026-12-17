@@ -36,7 +36,7 @@ uint32_t fl_port_tick_ms(void)
 
 void fl_port_wdg_feed(void)
 {
-    // HAL_IWDG_Refresh(&hiwdg);
+    HAL_IWDG_Refresh(&hiwdg);
 }
 
 int fl_port_uart_getc(uint32_t timeout_ms)

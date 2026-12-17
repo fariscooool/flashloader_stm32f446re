@@ -62,7 +62,7 @@
 
 // Flashloader 大小
 #ifndef     MCU_FLASHLOADER_SIZE            
-#define     MCU_FLASHLOADER_SIZE            (MCU_MIN_FLASH_PAGE_SIZE * 2)
+#define     MCU_FLASHLOADER_SIZE            (MCU_MIN_FLASH_PAGE_SIZE * 3)
 #endif
 
 // Flashloader 结束地址
@@ -71,7 +71,7 @@
 #endif
 
 #ifndef FL_INFO_PAGE_COUNT
-#define FL_INFO_PAGE_COUNT      2               /* 扛掉电，使用两组InfoPage */
+#define FL_INFO_PAGE_COUNT      1               /* 扛掉电，非特殊情况下使用两组InfoPage */
 #endif
 
 // Flashloader InfoPage 起始地址
